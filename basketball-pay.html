@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>課程拆帳試算表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4efe6;
+    --bg-card: #faf6ee;
+    --ink: #1a1410;
+    --ink-soft: #5a4f44;
+    --ink-faint: #8a7d6f;
+    --line: #d9cfbf;
+    --line-soft: #e8e0d0;
+    --accent: #c8431e;
+    --accent-soft: #e8a890;
+    --positive: #2d5a3d;
+    --negative: #b8341a;
+    --highlight: #f5e4a8;
+    --shadow: 0 1px 0 rgba(26,20,16,0.04), 0 2px 8px rgba(26,20,16,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 32px 20px 80px;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(200,67,30,0.04) 0%, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(45,90,61,0.04) 0%, transparent 40%);
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 32px;
+    position: relative;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 48px;
+    height: 3px;
+    background: var(--accent);
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-top: 16px;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(36px, 5vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .subtitle {
+    color: var(--ink-soft);
+    font-size: 15px;
+    max-width: 540px;
+  }
+
+  /* Layout grid */
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* Settings panel */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 24px;
+  }
+
+  @media (max-width: 900px) {
+    .panel { position: static; }
+  }
+
+  .panel-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .panel-title .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    font-weight: 400;
+  }
+
+  .panel-desc {
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .field-group {
+    margin-bottom: 24px;
+  }
+
+  .field-group:last-child {
+    margin-bottom: 0;
+  }
+
+  .group-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .group-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    gap: 12px;
+  }
+
+  .field label {
+    font-size: 14px;
+    color: var(--ink);
+    flex: 1;
+  }
+
+  .field .unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+
+  input[type="number"] {
+    width: 90px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: white;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--ink);
+    text-align: right;
+    transition: all 0.15s ease;
+  }
+
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(200,67,30,0.1);
+  }
+
+  input[type="number"]:hover {
+    border-color: var(--ink-faint);
+  }
+
+  .split-display {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: rgba(200,67,30,0.06);
+    border-left: 2px solid var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .split-display.warn {
+    background: rgba(184,52,26,0.08);
+    border-left-color: var(--negative);
+    color: var(--negative);
+  }
+
+  /* Results */
+  .results-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .results-title {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .results-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.05em;
+  }
+
+  .table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  thead th {
+    padding: 14px 16px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  thead th:first-child {
+    text-align: left;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--line-soft);
+    transition: background 0.15s ease;
+  }
+
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  tbody tr:hover {
+    background: rgba(200,67,30,0.04);
+  }
+
+  tbody td {
+    padding: 12px 16px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  tbody td:first-child {
+    text-align: left;
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    position: relative;
+  }
+
+  tbody td.label-cell {
+    color: var(--ink-soft);
+    font-size: 12px;
+  }
+
+  tbody td.neg {
+    color: var(--negative);
+    font-weight: 500;
+  }
+
+  tbody td.coach {
+    color: var(--ink-soft);
+  }
+
+  tbody td.planner {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  tbody td.admin {
+    color: var(--ink-soft);
+  }
+
+  tbody tr.loss td:first-child::before {
+    content: '⚠';
+    color: var(--negative);
+    margin-right: 6px;
+    font-size: 12px;
+  }
+
+  /* Tier indicator */
+  .tier-indicator {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+    background: var(--accent);
+    opacity: 0.4;
+  }
+
+  /* Footer note */
+  .note {
+    margin-top: 32px;
+    padding: 20px 24px;
+    background: var(--bg-card);
+    border: 1px dashed var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+
+  .note strong {
+    color: var(--ink);
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+  }
+
+  .note code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(26,20,16,0.06);
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 12px;
+  }
+
+  /* Range control */
+  .range-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .range-row input {
+    width: 70px;
+  }
+
+  .range-row span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">課程拆帳試算 / Revenue Split Calculator</div>
+    <h1>學員 × 教練 × <em>分潤</em></h1>
+    <p class="subtitle">調整左側參數，右側表格會即時重算每個人數階段的拆分結果。</p>
+  </header>
+
+  <div class="layout">
+
+    <!-- Settings -->
+    <aside class="panel">
+      <div class="panel-title">
+        參數設定
+        <span class="num">SETTINGS</span>
+      </div>
+      <p class="panel-desc">收費、教練費階梯、分潤比例皆可調整</p>
+
+      <!-- Student fee -->
+      <div class="field-group">
+        <div class="group-label">學生收費</div>
+        <div class="field">
+          <label>每位學生</label>
+          <input type="number" id="studentFee" value="450" min="0" step="10">
+          <span class="unit">元</span>
+        </div>
+      </div>
+
+      <!-- Coach tiers -->
+      <div class="field-group">
+        <div class="group-label">教練費階梯</div>
+        <div class="field">
+          <label>4 人以下</label>
+          <input type="number" id="coach1" value="500" min="0" step="50">
+          <span class="unit">元</span>
+        </div>
+        <div class="field">
+          <label>5 – 6 人</label>
+          <input type="number" id="coach2" value="800" min="0" step="50">
+          <span class="unit">元</span>
+        </div>
+        <div class="field">
+          <label>7 – 8 人</label>
+          <input type="number" id="coach3" value="1000" min="0" step="50">
+          <span class="unit">元</span>
+        </div>
+        <div class="field">
+          <label>9 人起每多 1 人 +</label>
+          <input type="number" id="coachStep" value="150" min="0" step="10">
+          <span class="unit">元</span>
+        </div>
+      </div>
+
+      <!-- Split ratio -->
+      <div class="field-group">
+        <div class="group-label">分潤比例（扣除教練費後）</div>
+        <div class="field">
+          <label>企劃</label>
+          <input type="number" id="plannerPct" value="70" min="0" max="100" step="1">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>行政</label>
+          <input type="number" id="adminPct" value="30" min="0" max="100" step="1">
+          <span class="unit">%</span>
+        </div>
+        <div class="split-display" id="splitCheck">
+          <span>合計</span>
+          <span id="splitTotal">100%</span>
+        </div>
+      </div>
+
+      <!-- Range -->
+      <div class="field-group">
+        <div class="group-label">計算範圍</div>
+        <div class="field">
+          <label>人數從</label>
+          <div class="range-row">
+            <input type="number" id="rangeMin" value="1" min="1" max="100">
+            <span>—</span>
+            <input type="number" id="rangeMax" value="15" min="1" max="100">
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Results -->
+    <main>
+      <div class="results-header">
+        <div class="results-title">試算結果</div>
+        <div class="results-meta" id="resultMeta">— 人</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>人數</th>
+              <th>總收入</th>
+              <th>教練費</th>
+              <th>剩餘</th>
+              <th>企劃</th>
+              <th>行政</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <strong>說明　</strong>
+        教練費階梯規則：<code>4 人以下</code> 為固定金額；<code>5–6 人</code>、<code>7–8 人</code> 各為一個級距；
+        <code>9 人起</code>從 7–8 人的金額開始，每多 1 人累加固定增量（預設 +150）。
+        若「剩餘」為負值，代表該人數下收入不足以支付教練費，該列會以紅色標示。
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const inputs = ['studentFee','coach1','coach2','coach3','coachStep','plannerPct','adminPct','rangeMin','rangeMax'];
+
+  function coachFee(n, c1, c2, c3, step) {
+    if (n <= 4) return c1;
+    if (n <= 6) return c2;
+    if (n <= 8) return c3;
+    return c3 + (n - 8) * step;
+  }
+
+  function fmt(num) {
+    if (Number.isInteger(num)) return num.toLocaleString('en-US');
+    return num.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  function render() {
+    const studentFee = +$('studentFee').value || 0;
+    const c1 = +$('coach1').value || 0;
+    const c2 = +$('coach2').value || 0;
+    const c3 = +$('coach3').value || 0;
+    const step = +$('coachStep').value || 0;
+    const plannerPct = +$('plannerPct').value || 0;
+    const adminPct = +$('adminPct').value || 0;
+    let rMin = Math.max(1, +$('rangeMin').value || 1);
+    let rMax = Math.max(rMin, +$('rangeMax').value || rMin);
+    if (rMax - rMin > 99) rMax = rMin + 99;
+
+    // split total indicator
+    const total = plannerPct + adminPct;
+    const splitEl = $('splitCheck');
+    $('splitTotal').textContent = total + '%';
+    splitEl.classList.toggle('warn', total !== 100);
+
+    // results
+    const body = $('resultBody');
+    let html = '';
+    for (let n = rMin; n <= rMax; n++) {
+      const totalRev = n * studentFee;
+      const coach = coachFee(n, c1, c2, c3, step);
+      const remain = totalRev - coach;
+      const planner = remain * plannerPct / 100;
+      const admin = remain * adminPct / 100;
+      const lossClass = remain < 0 ? ' class="loss"' : '';
+      const negClass = remain < 0 ? ' neg' : '';
+      html += `<tr${lossClass}>
+        <td>${n} 人</td>
+        <td>${fmt(totalRev)}</td>
+        <td class="coach">${fmt(coach)}</td>
+        <td class="${remain < 0 ? 'neg' : ''}">${fmt(remain)}</td>
+        <td class="planner${negClass}">${fmt(planner)}</td>
+        <td class="admin${negClass}">${fmt(admin)}</td>
+      </tr>`;
+    }
+    body.innerHTML = html;
+    $('resultMeta').textContent = `${rMin} – ${rMax} 人 · 共 ${rMax - rMin + 1} 列`;
+  }
+
+  inputs.forEach(id => $(id).addEventListener('input', render));
+  render();
+</script>
+
+</body>
+</html>
